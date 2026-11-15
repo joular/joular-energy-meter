@@ -76,7 +76,7 @@ jobs:
         path: dist/*
         if-no-files-found: error
 
-  # macOS, one runner per chip, then one universal app (macos-app below). Linked against SDL's SDL2.framework, which goes inside the app, so users need no Homebrew.
+  # macOS, one runner and one app per chip. Linked against SDL's SDL2.framework, which goes inside the app, so users need no Homebrew.
   macos:
     name: macOS ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
@@ -110,48 +110,14 @@ jobs:
     - name: Set up Alire
       uses: alire-project/setup-alire@v6
 
-    - name: Build
-      run: packaging/macos.sh build
-
-    - name: Upload the binary for the app
-      uses: actions/upload-artifact@v7
-      with:
-        name: macos-binary-${{ matrix.arch }}
-        path: bin/app/joularenergymeter
-        retention-days: 1
-        if-no-files-found: error
-
-  # Both binaries merged into one universal app, in a zip and a disk image
-  macos-app:
-    name: macOS app
-    needs: macos
-    runs-on: macos-15
-
-    steps:
-    - name: Checkout
-      uses: actions/checkout@v7
-
-    - name: Checkout LVGL's licence
-      uses: actions/checkout@v7
-      with:
-        repository: lvgl/lvgl
-        ref: 8df3de9c4c5e45ad7b0fef5adc2fa6eaa5d21579  # release/v9.6, as tested
-        path: lvgl
-        sparse-checkout: LICENCE.txt
-        sparse-checkout-cone-mode: false
-
-    - name: Download the binaries
-      uses: actions/download-artifact@v8
-      with:
-        pattern: macos-binary-*
-
-    - name: Package
-      run: packaging/macos.sh package macos-binary-arm64/joularenergymeter macos-binary-x86_64/joularenergymeter
+    # zip and disk image for this chip
+    - name: Build and package
+      run: packaging/macos.sh
 
     - name: Upload the packages
       uses: actions/upload-artifact@v7
       with:
-        name: joularenergymeter-macos-universal
+        name: joularenergymeter-macos-${{ matrix.arch }}
         path: dist/*
         if-no-files-found: error
 
